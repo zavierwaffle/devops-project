@@ -1,0 +1,2 @@
+# Don't include generated keys.
+id_rsa*

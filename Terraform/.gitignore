@@ -1,0 +1,5 @@
+# Don't include terraform stuff.
+*.tfstate
+*.lock.info
+.terraform
+*.lock.hcl
