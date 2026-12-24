@@ -1,0 +1,5 @@
+---
+# k3s's token.
+k3s_server_role_token:    "{{ k3s_shared_token }}"
+# k3s's API port.
+k3s_server_role_api_port: "{{ k3s_shared_api_port }}"

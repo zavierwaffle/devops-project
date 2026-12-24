@@ -1,0 +1,51 @@
+---
+- name: K3S (agent) - Install base packages
+  become: true
+  ansible.builtin.apt:
+    update_cache: true
+    state: present
+    pkg: "{{ k3s_agent_role_base_packages }}"
+
+- name: K3S (agent) - Config directory
+  become: true
+  ansible.builtin.file:
+    path: "{{ k3s_agent_role_config_dir }}"
+    state: directory
+
+- name: K3S (agent) - Configuration
+  become: true
+  ansible.builtin.template:
+    src: config.yaml.j2
+    dest: "{{ k3s_agent_role_config }}"
+    mode: "0600"
+  notify: K3S (agent) - Restart k3s-agent service
+
+- name: K3S (agent) - Download install script
+  ansible.builtin.get_url:
+    url: "{{ k3s_agent_role_install_script_url }}"
+    dest: "{{ k3s_agent_role_install_script }}"
+    mode: "0755"
+
+- name: K3S (agent) - Install k3s
+  become: true
+  ansible.builtin.command:
+    cmd: "{{ k3s_agent_role_install_script }}"
+    creates: "{{ k3s_agent_role_systemd_service }}"
+  environment:
+    K3S_URL: "https://{{ k3s_agent_role_server_host }}:{{ k3s_agent_role_api_port }}"
+    K3S_TOKEN: "{{ k3s_agent_role_token }}"
+
+- name: K3S (agent) - Turn on systemd service
+  become: true
+  ansible.builtin.systemd:
+    name: k3s-agent
+    enabled: true
+    state: started
+
+- name: K3S (agent) - Waiting for node to join the cluster
+  become: true
+  ansible.builtin.command:
+    cmd: "k3s kubectl wait --for=condition=Ready nodes --all --timeout=300s"
+  delegate_to: "{{ k3s_agent_role_server_host }}"
+  run_once: true
+  changed_when: false

@@ -33,6 +33,11 @@ variable "devops_project_ssh_pub_key_path" {
   type        = string
 }
 
+variable "devops_project_username" {
+  description = "devops-project: determine username for VMs."
+  type        = string
+}
+
 locals {
   ssh_public_key = file("${var.devops_project_ssh_pub_key_path}")
 }
@@ -55,7 +60,7 @@ resource "libvirt_cloudinit_disk" "devops_project_control_init" {
     #cloud-config
     hostname: devops-project-control
     users:
-      - name: endministrator
+      - name: ${var.devops_project_username}
         groups: [sudo, wheel]
         shell: /bin/bash
         sudo: ALL=(ALL) NOPASSWD:ALL
@@ -67,6 +72,7 @@ resource "libvirt_cloudinit_disk" "devops_project_control_init" {
     packages:
       - openssh-server
       - python3
+      - python3-apt
     runcmd:
       - apt autoremove -y
       - systemctl enable ssh
@@ -80,7 +86,7 @@ resource "libvirt_cloudinit_disk" "devops_project_worker_init" {
     #cloud-config
     hostname: devops-project-worker
     users:
-      - name: endministrator
+      - name: ${var.devops_project_username}
         groups: [sudo, wheel]
         shell: /bin/bash
         sudo: ALL=(ALL) NOPASSWD:ALL
@@ -92,6 +98,7 @@ resource "libvirt_cloudinit_disk" "devops_project_worker_init" {
     packages:
       - openssh-server
       - python3
+      - python3-apt
     runcmd:
       - apt autoremove -y
       - systemctl enable ssh

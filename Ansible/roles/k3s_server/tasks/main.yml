@@ -1,0 +1,46 @@
+---
+- name: K3S (server) - Install base packages
+  become: true
+  ansible.builtin.apt:
+    update_cache: true
+    state: present
+    pkg: "{{ k3s_server_role_base_packages }}"
+
+- name: K3S (server) - Config directory
+  become: true
+  ansible.builtin.file:
+    path: "{{ k3s_server_role_config_dir }}"
+    state: directory
+
+- name: K3S (server) - Configuration
+  become: true
+  ansible.builtin.template:
+    src: config.yaml.j2
+    dest: "{{ k3s_server_role_config }}"
+    mode: "0600"
+  notify: K3S (server) - Restart k3s service
+
+- name: K3S (server) - Download install script
+  ansible.builtin.get_url:
+    url: "{{ k3s_server_role_install_script_url }}"
+    dest: "{{ k3s_server_role_install_script }}"
+    mode: "0755"
+
+- name: K3S (server) - Install k3s
+  become: true
+  ansible.builtin.command:
+    cmd: "{{ k3s_server_role_install_script }}"
+    creates: "{{ k3s_server_role_systemd_service }}"
+
+- name: K3S (server) - Turn on systemd service
+  become: true
+  ansible.builtin.systemd:
+    name: k3s
+    enabled: true
+    state: started
+
+- name: K3S (server) - Waiting for API to start up
+  ansible.builtin.wait_for:
+    host: "{{ ansible_host }}"
+    port: "{{ k3s_server_role_api_port }}"
+    timeout: 300

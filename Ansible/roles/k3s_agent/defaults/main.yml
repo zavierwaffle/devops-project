@@ -1,0 +1,17 @@
+---
+# Base needed apt packages.
+k3s_agent_role_base_packages:      [curl, ca-certificates, conntrack, ipset, socat]
+# Install script URL.
+k3s_agent_role_install_script_url: https://get.k3s.io
+# User's home
+k3s_agent_role_home_root:          /home/{{ ansible_user }}
+# Install script temporary destination.
+k3s_agent_role_install_script:     "{{ k3s_agent_role_home_root }}/install.sh"
+# k3s's default systemd service for the agent.
+k3s_agent_role_systemd_service:    /etc/systemd/system/k3s-agent.service
+# k3s's default config directory.
+k3s_agent_role_config_dir:         /etc/rancher/k3s
+# k3s's default config file.
+k3s_agent_role_config:             "{{ k3s_agent_role_config_dir }}/config.yaml"
+# Address of the k3s server (control plane node) the agent joins.
+k3s_agent_role_server_host:        "{{ groups['devops_project_control'][0] }}"

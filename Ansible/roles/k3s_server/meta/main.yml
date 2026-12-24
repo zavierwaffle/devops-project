@@ -1,0 +1,11 @@
+galaxy_info:
+  author: SAVELIY BAKTURIN
+  namespace: devops_project
+  role_name: k3s_server
+  description: Setup K3S as server on Control Plane VM
+  company: ITMO University
+  license: MIT
+  min_ansible_version: 2.1
+  galaxy_tags: []
+
+dependencies: []

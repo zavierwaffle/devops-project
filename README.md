@@ -2,7 +2,7 @@
 
 *Still in development*.
 
-Перед прочтением всего ужаса далее сначала нужно установить плагин для Terraform, который позволяет использовать `libvirt` в качестве бэкенда запуска виртуальных машин.
+Перед прочтением всего ужаса далее сначала нужно установить плагин для Terraform, который позволяет использовать `libvirt` в качестве провайдера запуска виртуальных машин.
 
 ```bash
 readonly AUTHOR='dmacvicar'
@@ -50,19 +50,25 @@ cp ${ARCHIVE_BASENAME}/${BASENAME}_v${VERSION} ${PLUGIN_DIR}/${BASENAME}
     ./TerraformInit.sh
     ```
 
-6. Развертывание и подъём ВМ'ок Terraform:
+6. Развертывание и подъём виртуальных машин Terraform:
 
     ```bash
     ./TerraformApply.sh
     ```
 
-7. Полезная утилита для ожидания окончания работы `cloud-init`:
+7. Ожидание завершения работы утилиты `cloud-init` и генерация **inventory** для Ansible:
 
     ```bash
-    ./WaitCloudInit.sh
+    ./GenerateInventoryHosts.sh
     ```
 
-8. Для удаления ВМ'ок:
+8. Запуск Ansible Playbook (пока что только для настройки k3s):
+
+    ```bash
+    ./PlayThePlaybook.sh
+    ```
+
+8. Для удаления виртуальных машин:
 
     ```bash
     ./KillVMs.sh
@@ -86,7 +92,7 @@ cp ${ARCHIVE_BASENAME}/${BASENAME}_v${VERSION} ${PLUGIN_DIR}/${BASENAME}
     ./DeleteKeys.sh
     ```
 
-12. Для очистки от файлов инфрастуктуры Terraform:
+12. Для очистки от файлов инфраструктуры Terraform:
 
     ```bash
     ./TerraformCleanUp.sh
