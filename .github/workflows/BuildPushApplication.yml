@@ -1,0 +1,49 @@
+name: BuildPushApplication
+run-name: Build and Push Application's Docker Images
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  REGISTRY: docker.io
+  IMAGE_BACKEND: zavierwaffle/devops_project_application_backend
+  IMAGE_FRONTEND: zavierwaffle/devops_project_application_frontend
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download sources
+        uses: actions/checkout@v7
+
+      - name: Login to Docker
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ vars.DOCKER_IO_USERNAME }}
+          password: ${{ secrets.DOCKER_IO_PASSWORD }}
+
+      - name: Build and push Application backend's part
+        uses: docker/build-push-action@v7
+        with:
+          context: ./Application/Backend
+          push: true
+          tags: |
+            ${{ env.IMAGE_BACKEND }}:latest
+            ${{ env.IMAGE_BACKEND }}:${{ github.sha }}
+          build-args: |
+            SKIP_MYPY=1
+
+      - name: Build and push Application frontend's part
+        uses: docker/build-push-action@v7
+        with:
+          context: ./Application/Frontend
+          push: true
+          tags: |
+            ${{ env.IMAGE_FRONTEND }}:latest
+            ${{ env.IMAGE_FRONTEND }}:${{ github.sha }}
