@@ -10,8 +10,8 @@ permissions:
 
 env:
   REGISTRY: docker.io
-  IMAGE_BACKEND: zavierwaffle/devops_project_application_backend
-  IMAGE_FRONTEND: zavierwaffle/devops_project_application_frontend
+  IMAGE_BACKEND: ${{ vars.DOCKER_IO_USERNAME }}/devops_project_application_backend
+  IMAGE_FRONTEND: ${{ vars.DOCKER_IO_USERNAME }}/devops_project_application_frontend
 
 jobs:
   build-and-push:
