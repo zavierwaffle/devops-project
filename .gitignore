@@ -1,2 +1,5 @@
 # Don't include cloud image.
 *.img
+
+# Don't include the kubeconfig downloaded from the control plane.
+kubeconfig

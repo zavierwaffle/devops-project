@@ -44,3 +44,17 @@
     host: "{{ ansible_host }}"
     port: "{{ k3s_server_role_api_port }}"
     timeout: 300
+
+- name: K3S (server) - Download kubeconfig to the controller
+  become: true
+  ansible.builtin.fetch:
+    src: "{{ k3s_server_role_kubeconfig }}"
+    dest: "{{ k3s_server_role_kubeconfig_dest }}"
+    flat: true
+
+- name: K3S (server) - Point kubeconfig at the control plane's real IP
+  delegate_to: localhost
+  ansible.builtin.replace:
+    path: "{{ k3s_server_role_kubeconfig_dest }}"
+    regexp: 'server:\s*https://(localhost|127\.0\.0\.1):'
+    replace: 'server: https://{{ inventory_hostname }}:'

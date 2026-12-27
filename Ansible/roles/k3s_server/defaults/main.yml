@@ -13,3 +13,8 @@ k3s_server_role_systemd_service:    /etc/systemd/system/k3s.service
 k3s_server_role_config_dir:         /etc/rancher/k3s
 # k3's default config file.
 k3s_server_role_config:             "{{ k3s_server_role_config_dir }}/config.yaml"
+# k3s's kubeconfig on the control plane.
+k3s_server_role_kubeconfig:         /etc/rancher/k3s/k3s.yaml
+# Where to download the kubeconfig on the Ansible controller:
+# the root of the repository.
+k3s_server_role_kubeconfig_dest:    "{{ playbook_dir }}/../kubeconfig"
