@@ -1,0 +1,30 @@
+---
+service:
+  type: NodePort
+  nodePort: {{ monitoring_role_grafana_node_port }}
+
+adminUser: {{ monitoring_role_grafana_user }}
+adminPassword: {{ monitoring_role_grafana_password }}
+
+persistence:
+  enabled: false
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    memory: 320Mi
+
+testFramework:
+  enabled: false
+
+sidecar:
+  dashboards:
+    enabled: true
+    label: grafana_dashboard
+    labelValue: "1"
+  datasources:
+    enabled: true
+    label: grafana_datasource
+    labelValue: "1"

@@ -117,7 +117,7 @@ resource "libvirt_volume" "devops_project_worker_disk" {
 
 resource "libvirt_domain" "devops_project_control" {
   name   = "devops_project_control"
-  memory = "2048"
+  memory = "3072"
   vcpu   = 2
 
   cloudinit = libvirt_cloudinit_disk.devops_project_control_init.id

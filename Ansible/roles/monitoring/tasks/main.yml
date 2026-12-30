@@ -1,0 +1,175 @@
+---
+- name: Monitoring - Check whether Helm is already installed
+  ansible.builtin.stat:
+    path: /usr/local/bin/helm
+  register: monitoring_role_helm
+
+- name: Monitoring - Download Helm
+  ansible.builtin.get_url:
+    url: "https://get.helm.sh/helm-v{{ monitoring_role_helm_version }}-linux-amd64.tar.gz"
+    dest: "/tmp/helm-{{ monitoring_role_helm_version }}.tar.gz"
+    mode: "0644"
+    timeout: 60
+  when: not monitoring_role_helm.stat.exists
+
+- name: Monitoring - Unpack Helm
+  ansible.builtin.unarchive:
+    src: "/tmp/helm-{{ monitoring_role_helm_version }}.tar.gz"
+    dest: /tmp
+    remote_src: true
+  when: not monitoring_role_helm.stat.exists
+
+- name: Monitoring - Install Helm
+  become: true
+  ansible.builtin.copy:
+    remote_src: true
+    src: "/tmp/linux-amd64/helm"
+    dest: /usr/local/bin/helm
+    mode: "0755"
+  when: not monitoring_role_helm.stat.exists
+
+- name: Monitoring - Add Helm repositories
+  become: true
+  ansible.builtin.command:
+    cmd: "helm repo add {{ item.name }} {{ item.url }}"
+  environment:
+    HOME: /root
+  register: monitoring_role_repo_add
+  changed_when: "'has been added' in monitoring_role_repo_add.stdout"
+  loop:
+    - name: prometheus-community
+      url: https://prometheus-community.github.io/helm-charts
+    - name: grafana
+      url: https://grafana.github.io/helm-charts
+
+- name: Monitoring - Update Helm repositories
+  become: true
+  ansible.builtin.command:
+    cmd: helm repo update
+  environment:
+    HOME: /root
+  changed_when: false
+
+- name: Monitoring - Create the namespace
+  become: true
+  ansible.builtin.shell:
+    cmd: >-
+      kubectl --kubeconfig {{ monitoring_role_kubeconfig }}
+      create namespace {{ monitoring_role_namespace }}
+      --dry-run=client -o yaml | kubectl apply -f -
+  register: monitoring_role_namespace_apply
+  changed_when: "'created' in monitoring_role_namespace_apply.stdout"
+
+- name: Monitoring - Configuration directory
+  become: true
+  ansible.builtin.file:
+    path: "{{ monitoring_role_config_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: Monitoring - Copy stack files
+  become: true
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "{{ monitoring_role_config_dir }}/{{ item | basename }}"
+    mode: "0644"
+  loop:
+    - prometheus-values.yaml
+    - grafana-datasource.yaml
+    - grafana-dashboard-nodes.yaml
+    - grafana-dashboard-cluster.yaml
+
+- name: Monitoring - Template Grafana values
+  become: true
+  ansible.builtin.template:
+    src: grafana-values.yaml.j2
+    dest: "{{ monitoring_role_config_dir }}/grafana-values.yaml"
+    mode: "0640"
+
+- name: Monitoring - Snapshot the Prometheus configuration
+  become: true
+  ansible.builtin.shell:
+    cmd: >-
+      kubectl --kubeconfig {{ monitoring_role_kubeconfig }}
+      --namespace {{ monitoring_role_namespace }}
+      get configmap prometheus-server -o jsonpath='{.data}' | sha256sum
+  register: monitoring_role_prom_cfg_before
+  changed_when: false
+  failed_when: false
+
+- name: Monitoring - Install the Prometheus stack
+  become: true
+  ansible.builtin.command:
+    cmd: >-
+      helm --kubeconfig {{ monitoring_role_kubeconfig }}
+      upgrade --install prometheus prometheus-community/prometheus
+      --version {{ monitoring_role_prometheus_chart_version }}
+      --namespace {{ monitoring_role_namespace }}
+      --values {{ monitoring_role_config_dir }}/prometheus-values.yaml
+      --wait --timeout 600s
+  environment:
+    HOME: /root
+
+- name: Monitoring - Snapshot the Prometheus configuration (after upgrade)
+  become: true
+  ansible.builtin.shell:
+    cmd: >-
+      kubectl --kubeconfig {{ monitoring_role_kubeconfig }}
+      --namespace {{ monitoring_role_namespace }}
+      get configmap prometheus-server -o jsonpath='{.data}' | sha256sum
+  register: monitoring_role_prom_cfg_after
+  changed_when: false
+  failed_when: false
+
+- name: Monitoring - Restart Prometheus to apply configuration changes
+  become: true
+  ansible.builtin.shell:
+    cmd: >-
+      kubectl --kubeconfig {{ monitoring_role_kubeconfig }}
+      --namespace {{ monitoring_role_namespace }}
+      rollout restart deployment/prometheus-server
+      && kubectl --kubeconfig {{ monitoring_role_kubeconfig }}
+      --namespace {{ monitoring_role_namespace }}
+      rollout status deployment/prometheus-server --timeout=300s
+  when: monitoring_role_prom_cfg_before.stdout != monitoring_role_prom_cfg_after.stdout
+
+- name: Monitoring - Install Grafana
+  become: true
+  ansible.builtin.command:
+    cmd: >-
+      helm --kubeconfig {{ monitoring_role_kubeconfig }}
+      upgrade --install grafana grafana/grafana
+      --version {{ monitoring_role_grafana_chart_version }}
+      --namespace {{ monitoring_role_namespace }}
+      --values {{ monitoring_role_config_dir }}/grafana-values.yaml
+      --wait --timeout 600s
+  environment:
+    HOME: /root
+
+- name: Monitoring - Apply Grafana datasource and dashboards
+  become: true
+  ansible.builtin.command:
+    cmd: >-
+      kubectl --kubeconfig {{ monitoring_role_kubeconfig }}
+      apply --namespace {{ monitoring_role_namespace }}
+      -f {{ monitoring_role_config_dir }}/{{ item }}
+  register: monitoring_role_apply
+  changed_when: "'unchanged' not in monitoring_role_apply.stdout"
+  loop:
+    - grafana-datasource.yaml
+    - grafana-dashboard-nodes.yaml
+    - grafana-dashboard-cluster.yaml
+
+- name: Monitoring - Wait for the stack to become ready
+  become: true
+  ansible.builtin.command:
+    cmd: >-
+      kubectl --kubeconfig {{ monitoring_role_kubeconfig }}
+      --namespace {{ monitoring_role_namespace }}
+      rollout status
+      deployment/prometheus-server
+      deployment/prometheus-kube-state-metrics
+      deployment/grafana
+      daemonset/prometheus-prometheus-node-exporter
+      --timeout=300s
+  changed_when: false

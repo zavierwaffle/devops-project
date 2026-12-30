@@ -2,7 +2,7 @@
 
 set -euo pipefail
 
-readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 readonly TERRAFORM_DIR="${SCRIPT_DIR}/Terraform"
 
 cd "${TERRAFORM_DIR}" &&

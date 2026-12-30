@@ -1,0 +1,67 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: devops-project-application-database-data
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: devops-project-application-database
+  labels:
+    app: devops-project-application-database
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: devops-project-application-database
+  template:
+    metadata:
+      labels:
+        app: devops-project-application-database
+    spec:
+      containers:
+        - name: database
+          image: postgres:18-alpine
+          env:
+            - name: POSTGRES_DB
+              value: gradebook
+            - name: POSTGRES_USER
+              value: postgres
+            - name: POSTGRES_PASSWORD
+              value: postgres
+          ports:
+            - containerPort: 5432
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql
+            - name: init
+              mountPath: /docker-entrypoint-initdb.d
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "postgres"]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: devops-project-application-database-data
+        - name: init
+          configMap:
+            name: devops-project-application-database-init
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: devops-project-application-database
+spec:
+  selector:
+    app: devops-project-application-database
+  ports:
+    - port: 5432
+      targetPort: 5432

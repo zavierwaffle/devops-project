@@ -1,0 +1,16 @@
+---
+# Version of the Helm binary installed on the control plane.
+monitoring_role_helm_version:             3.22.2
+# Versions of the Helm charts used.
+monitoring_role_prometheus_chart_version: 31.3.4
+monitoring_role_grafana_chart_version:    10.5.15
+# Namespace the whole stack lives in.
+monitoring_role_namespace:                monitoring
+# k3s' kubeconfig on the control plane (used by helm and kubectl).
+monitoring_role_kubeconfig:               /etc/rancher/k3s/k3s.yaml
+# Where the stack's values/manifest files are staged on the control plane.
+monitoring_role_config_dir:               /etc/devops-monitoring
+# Grafana login and the NodePort it is exposed on.
+monitoring_role_grafana_user:             admin
+monitoring_role_grafana_password:         admin
+monitoring_role_grafana_node_port:        30300

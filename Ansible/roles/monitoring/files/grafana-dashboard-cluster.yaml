@@ -1,0 +1,178 @@
+---
+# Nodes, pods, restarts, container CPU/memory.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: k3s-cluster-dashboard
+  labels:
+    grafana_dashboard: "1"
+data:
+  k3s-cluster.json: |-
+    {
+      "uid": "k3s-cluster",
+      "title": "K3s Cluster",
+      "tags": ["k3s", "cluster"],
+      "timezone": "browser",
+      "schemaVersion": 39,
+      "version": 1,
+      "refresh": "30s",
+      "time": {"from": "now-3h", "to": "now"},
+      "editable": true,
+      "graphTooltip": 1,
+      "annotations": {"list": []},
+      "templating": {"list": []},
+      "panels": [
+        {
+          "type": "stat",
+          "title": "Nodes Ready",
+          "id": 1,
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 4, "w": 6, "x": 0, "y": 0},
+          "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []},
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false},
+            "textMode": "auto"
+          },
+          "targets": [
+            {"refId": "A", "expr": "count(kube_node_status_condition{condition='Ready',status='true'})"}
+          ]
+        },
+        {
+          "type": "stat",
+          "title": "Running pods",
+          "id": 2,
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 4, "w": 6, "x": 6, "y": 0},
+          "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []},
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false},
+            "textMode": "auto"
+          },
+          "targets": [
+            {"refId": "A", "expr": "sum(kube_pod_status_phase{phase='Running'})"}
+          ]
+        },
+        {
+          "type": "stat",
+          "title": "Container restarts (24h)",
+          "id": 3,
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 4, "w": 6, "x": 12, "y": 0},
+          "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []},
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false},
+            "textMode": "auto"
+          },
+          "targets": [
+            {"refId": "A", "expr": "sum(increase(kube_pod_container_status_restarts_total[24h]))"}
+          ]
+        },
+        {
+          "type": "stat",
+          "title": "Namespaces",
+          "id": 4,
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 4, "w": 6, "x": 18, "y": 0},
+          "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []},
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false},
+            "textMode": "auto"
+          },
+          "targets": [
+            {"refId": "A", "expr": "count(count by (namespace) (kube_pod_info))"}
+          ]
+        },
+        {
+          "type": "timeseries",
+          "title": "Container CPU by node",
+          "id": 5,
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 4},
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "custom": {"drawStyle": "line", "lineWidth": 1, "fillOpacity": 10, "showPoints": "never"}
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull"]},
+            "tooltip": {"mode": "multi", "sort": "desc"}
+          },
+          "targets": [
+            {"refId": "A", "expr": "sum by (node) (rate(container_cpu_usage_seconds_total{container!='',container!='POD',image!=''}[2m]))", "legendFormat": "{{node}}"}
+          ]
+        },
+        {
+          "type": "timeseries",
+          "title": "Container memory by node",
+          "id": 6,
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 4},
+          "fieldConfig": {
+            "defaults": {
+              "unit": "bytes",
+              "custom": {"drawStyle": "line", "lineWidth": 1, "fillOpacity": 10, "showPoints": "never"}
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull"]},
+            "tooltip": {"mode": "multi", "sort": "desc"}
+          },
+          "targets": [
+            {"refId": "A", "expr": "sum by (node) (container_memory_working_set_bytes{container!='',container!='POD',image!=''})", "legendFormat": "{{node}}"}
+          ]
+        },
+        {
+          "type": "timeseries",
+          "title": "Pods by node",
+          "id": 7,
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 12},
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "custom": {"drawStyle": "bars", "lineWidth": 1, "fillOpacity": 40, "showPoints": "never"}
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull"]},
+            "tooltip": {"mode": "multi", "sort": "desc"}
+          },
+          "targets": [
+            {"refId": "A", "expr": "count by (node) (kube_pod_info)", "legendFormat": "{{node}}"}
+          ]
+        },
+        {
+          "type": "timeseries",
+          "title": "Pods by namespace",
+          "id": 8,
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 12},
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "custom": {"drawStyle": "bars", "lineWidth": 1, "fillOpacity": 40, "showPoints": "never"}
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull"]},
+            "tooltip": {"mode": "multi", "sort": "desc"}
+          },
+          "targets": [
+            {"refId": "A", "expr": "count by (namespace) (kube_pod_info)", "legendFormat": "{{namespace}}"}
+          ]
+        }
+      ]
+    }
