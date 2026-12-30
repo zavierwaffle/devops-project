@@ -28,3 +28,4 @@ clean:
 	./Scripts/KillNet.sh
 	./Scripts/KillPool.sh
 	./Scripts/DeleteKeys.sh
+	./Scripts/TerraformCleanUp.sh

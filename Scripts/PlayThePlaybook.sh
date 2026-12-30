@@ -14,5 +14,8 @@ for vm in "${VMS[@]}"; do
 	done
 done
 
+# It needs some extra time...
+sleep 10s
+
 cd "${ANSIBLE_DIR}" &&
 ansible-playbook playbook.yml
